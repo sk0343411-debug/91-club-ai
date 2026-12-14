@@ -1,0 +1,126 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>91 CLUB AI</title>
+<style>
+body{background:#080d18;color:white;font-family:Arial;padding:15px}
+h1{color:#36e69a;text-align:center}
+.card{background:#142033;padding:16px;border-radius:12px;margin:15px 0}
+input,select,button{width:100%;padding:13px;margin:7px 0;box-sizing:border-box;border-radius:8px}
+input,select{background:#0b1421;color:white;border:1px solid #45536b}
+button{background:#12a86d;color:white;border:0;font-weight:bold}
+table{width:100%;text-align:center}
+td,th{padding:9px;border-bottom:1px solid #45536b}
+</style>
+</head>
+<body>
+
+<h1>91 CLUB AI ANALYZER</h1>
+<p style="text-align:center">WIN GO 1 MINUTE</p>
+
+<div class="card">
+<h3>Add Result</h3>
+<input id="p" placeholder="Period ID">
+<input id="n" type="number" min="0" max="9" placeholder="Number 0-9">
+<select id="c">
+<option value="">Select Color</option>
+<option>Red</option>
+<option>Green</option>
+<option>Violet</option>
+</select>
+<button onclick="add()">SAVE RESULT</button>
+<p id="msg"></p>
+</div>
+
+<div class="card">
+<h3>AI Analysis</h3>
+<p>Total Results: <b id="total">0</b></p>
+<p>Big: <b id="big">0</b></p>
+<p>Small: <b id="small">0</b></p>
+<h3 id="trend">Waiting for data</h3>
+<p id="percent"></p>
+<p>Most frequent number: <b id="hot">--</b></p>
+<p>यह ऐतिहासिक विश्लेषण है, अगले परिणाम की गारंटी नहीं।</p>
+</div>
+
+<div class="card">
+<h3>Result History</h3>
+<table>
+<thead><tr><th>Period</th><th>Number</th><th>Size</th><th>Color</th></tr></thead>
+<tbody id="history"></tbody>
+</table>
+<button onclick="clearAll()">Clear History</button>
+</div>
+
+<script>
+let data=JSON.parse(localStorage.getItem("results91")||"[]");
+
+function add(){
+let p=document.getElementById("p").value.trim();
+let n=document.getElementById("n").value;
+let c=document.getElementById("c").value;
+let msg=document.getElementById("msg");
+
+if(!p||n===""||!c||Number(n)<0||Number(n)>9||!Number.isInteger(Number(n))){
+msg.textContent="सही जानकारी भरो";
+return;
+}
+if(data.some(x=>x.p===p)){
+msg.textContent="Period पहले से मौजूद है";
+return;
+}
+data.unshift({p,n:Number(n),c});
+localStorage.setItem("results91",JSON.stringify(data));
+document.getElementById("p").value="";
+document.getElementById("n").value="";
+document.getElementById("c").value="";
+msg.textContent="Result Saved!";
+show();
+}
+
+function show(){
+let b=data.filter(x=>x.n>=5).length;
+let s=data.length-b;
+document.getElementById("total").textContent=data.length;
+document.getElementById("big").textContent=b;
+document.getElementById("small").textContent=s;
+
+if(data.length){
+let bp=b/data.length*100;
+let sp=s/data.length*100;
+document.getElementById("trend").textContent=bp===sp?"बराबर":bp>sp?"Big ज्यादा आया":"Small ज्यादा आया";
+document.getElementById("percent").textContent="Big "+bp.toFixed(1)+"% | Small "+sp.toFixed(1)+"%";
+
+let counts=Array(10).fill(0);
+data.forEach(x=>counts[x.n]++);
+let max=Math.max(...counts);
+document.getElementById("hot").textContent=counts.map((v,i)=>v===max?i:null).filter(v=>v!==null).join(", ");
+}else{
+document.getElementById("trend").textContent="Waiting for data";
+document.getElementById("percent").textContent="";
+document.getElementById("hot").textContent="--";
+}
+
+document.getElementById("history").innerHTML=data.slice(0,100).map(x=>
+"<tr><td>"+safe(x.p)+"</td><td>"+x.n+"</td><td>"+(x.n>=5?"Big":"Small")+"</td><td>"+safe(x.c)+"</td></tr>"
+).join("");
+}
+
+function safe(s){
+return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function clearAll(){
+if(confirm("Delete all results?")){
+data=[];
+localStorage.removeItem("results91");
+show();
+}
+}
+show();
+</script>
+</body>
+</html>
